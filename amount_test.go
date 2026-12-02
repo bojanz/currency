@@ -56,6 +56,45 @@ func TestNewAmount(t *testing.T) {
 	}
 }
 
+func TestNewAmountNonFinite(t *testing.T) {
+	// apd.Decimal can represent NaN and Infinity, but those are not valid
+	// monetary amounts and must be rejected by every numeric-string entry point.
+	for _, n := range []string{"NaN", "sNaN", "Inf", "-Inf", "Infinity", "-Infinity"} {
+		if _, err := currency.NewAmount(n, "USD"); err == nil {
+			t.Errorf("NewAmount(%q) got nil error, want InvalidNumberError", n)
+		} else if _, ok := err.(currency.InvalidNumberError); !ok {
+			t.Errorf("NewAmount(%q) got %T, want currency.InvalidNumberError", n, err)
+		}
+
+		a, _ := currency.NewAmount("10.99", "USD")
+		if _, err := a.Mul(n); err == nil {
+			t.Errorf("Mul(%q) got nil error, want InvalidNumberError", n)
+		}
+		if _, err := a.Div(n); err == nil {
+			t.Errorf("Div(%q) got nil error, want InvalidNumberError", n)
+		}
+		if _, err := a.Convert("EUR", n); err == nil {
+			t.Errorf("Convert rate %q got nil error, want InvalidNumberError", n)
+		}
+
+		var fromJSON currency.Amount
+		data := []byte(`{"number":"` + n + `","currency":"USD"}`)
+		if err := json.Unmarshal(data, &fromJSON); err == nil {
+			t.Errorf("UnmarshalJSON(%q) got nil error, want error", n)
+		}
+
+		var fromBinary currency.Amount
+		if err := fromBinary.UnmarshalBinary([]byte("USD" + n)); err == nil {
+			t.Errorf("UnmarshalBinary(%q) got nil error, want error", n)
+		}
+
+		var fromScan currency.Amount
+		if err := fromScan.Scan("(" + n + ",USD)"); err == nil {
+			t.Errorf("Scan(%q) got nil error, want error", n)
+		}
+	}
+}
+
 func TestNewAmountFromBigInt(t *testing.T) {
 	_, err := currency.NewAmountFromBigInt(nil, "USD")
 	if e, ok := err.(currency.InvalidNumberError); ok {

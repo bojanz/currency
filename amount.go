@@ -66,11 +66,27 @@ type Amount struct {
 	currencyCode string
 }
 
-// NewAmount creates a new Amount from a numeric string and a currency code.
-func NewAmount(n, currencyCode string) (Amount, error) {
+// parseNumber converts a numeric string into an apd.Decimal.
+//
+// It rejects values that apd can represent but which are not valid monetary
+// amounts, such as NaN and Infinity, returning InvalidNumberError for them.
+func parseNumber(n string) (apd.Decimal, error) {
 	number := apd.Decimal{}
 	if _, _, err := number.SetString(n); err != nil {
-		return Amount{}, InvalidNumberError{n}
+		return apd.Decimal{}, InvalidNumberError{n}
+	}
+	if number.Form != apd.Finite {
+		return apd.Decimal{}, InvalidNumberError{n}
+	}
+
+	return number, nil
+}
+
+// NewAmount creates a new Amount from a numeric string and a currency code.
+func NewAmount(n, currencyCode string) (Amount, error) {
+	number, err := parseNumber(n)
+	if err != nil {
+		return Amount{}, err
 	}
 	if currencyCode == "" || !IsValid(currencyCode) {
 		return Amount{}, InvalidCurrencyCodeError{currencyCode}
@@ -147,9 +163,9 @@ func (a Amount) Convert(currencyCode, rate string) (Amount, error) {
 	if currencyCode == "" || !IsValid(currencyCode) {
 		return Amount{}, InvalidCurrencyCodeError{currencyCode}
 	}
-	result := apd.Decimal{}
-	if _, _, err := result.SetString(rate); err != nil {
-		return Amount{}, InvalidNumberError{rate}
+	result, err := parseNumber(rate)
+	if err != nil {
+		return Amount{}, err
 	}
 	ctx := decimalContext(&a.number, &result)
 	ctx.Mul(&result, &a.number, &result)
@@ -198,9 +214,9 @@ func (a Amount) Sub(b Amount) (Amount, error) {
 
 // Mul multiplies a by n and returns the result.
 func (a Amount) Mul(n string) (Amount, error) {
-	result := apd.Decimal{}
-	if _, _, err := result.SetString(n); err != nil {
-		return Amount{}, InvalidNumberError{n}
+	result, err := parseNumber(n)
+	if err != nil {
+		return Amount{}, err
 	}
 	ctx := decimalContext(&a.number, &result)
 	ctx.Mul(&result, &a.number, &result)
@@ -210,9 +226,9 @@ func (a Amount) Mul(n string) (Amount, error) {
 
 // Div divides a by n and returns the result.
 func (a Amount) Div(n string) (Amount, error) {
-	result := apd.Decimal{}
-	if _, _, err := result.SetString(n); err != nil {
-		return Amount{}, InvalidNumberError{n}
+	result, err := parseNumber(n)
+	if err != nil {
+		return Amount{}, err
 	}
 	if result.IsZero() {
 		return Amount{}, InvalidNumberError{n}
@@ -362,9 +378,9 @@ func (a *Amount) UnmarshalBinary(data []byte) error {
 	}
 	n := string(data[3:])
 	currencyCode := string(data[0:3])
-	number := apd.Decimal{}
-	if _, _, err := number.SetString(n); err != nil {
-		return InvalidNumberError{n}
+	number, err := parseNumber(n)
+	if err != nil {
+		return err
 	}
 	if currencyCode == "" || !IsValid(currencyCode) {
 		return InvalidCurrencyCodeError{currencyCode}
@@ -402,9 +418,9 @@ func (a *Amount) UnmarshalJSON(data []byte) error {
 		auxNumber = string(aux.Number)
 	}
 
-	number := apd.Decimal{}
-	if _, _, err := number.SetString(auxNumber); err != nil {
-		return InvalidNumberError{auxNumber}
+	number, err := parseNumber(auxNumber)
+	if err != nil {
+		return err
 	}
 	// Allow the zero value (number=0, currencyCode is empty).
 	if aux.CurrencyCode == "" && number.IsZero() {
@@ -446,9 +462,9 @@ func (a *Amount) Scan(src any) error {
 	}
 	input = strings.Trim(input, "()")
 	n, currencyCode, _ := strings.Cut(input, ",")
-	number := apd.Decimal{}
-	if _, _, err := number.SetString(n); err != nil {
-		return InvalidNumberError{n}
+	number, err := parseNumber(n)
+	if err != nil {
+		return err
 	}
 	// Allow the zero value (number=0, currencyCode is empty).
 	// An empty currencyCode consists of 3 spaces when stored in a char(3).
