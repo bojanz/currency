@@ -685,6 +685,49 @@ func TestAmount_RoundTo(t *testing.T) {
 	}
 }
 
+func TestAmount_RoundManyDigits(t *testing.T) {
+	// Registered currencies whose minor unit has many digits:
+	// 1 ETH = 10^18 wei, 1 XNO (Nano) = 10^30 raw.
+	currency.Register("ETH", currency.Definition{Digits: 18})
+	currency.Register("XNO", currency.Definition{Digits: 30})
+
+	tests := []struct {
+		number       string
+		currencyCode string
+		wantNumber   string
+		wantBigInt   string
+	}{
+		{"10", "ETH", "10.000000000000000000", "10000000000000000000"},
+		{"1.5", "ETH", "1.500000000000000000", "1500000000000000000"},
+		{"1", "XNO", "1.000000000000000000000000000000", "1000000000000000000000000000000"},
+		{"0.000001", "XNO", "0.000001000000000000000000000000", "1000000000000000000000000"},
+		{"-2.5", "XNO", "-2.500000000000000000000000000000", "-2500000000000000000000000000000"},
+		{"1E18", "USD", "1000000000000000000.00", "100000000000000000000"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.number+" "+tt.currencyCode, func(t *testing.T) {
+			a, _ := currency.NewAmount(tt.number, tt.currencyCode)
+			if got := a.Round().Number(); got != tt.wantNumber {
+				t.Errorf("Round: got %v, want %v", got, tt.wantNumber)
+			}
+			if got := a.RoundTo(currency.DefaultDigits, currency.RoundDown).Number(); got != tt.wantNumber {
+				t.Errorf("RoundTo: got %v, want %v", got, tt.wantNumber)
+			}
+			if got := a.BigInt().String(); got != tt.wantBigInt {
+				t.Errorf("BigInt: got %v, want %v", got, tt.wantBigInt)
+			}
+		})
+	}
+
+	// The round trip through minor units keeps the amount.
+	a, _ := currency.NewAmount("3", "XNO")
+	b, _ := currency.NewAmountFromBigInt(a.BigInt(), "XNO")
+	if !a.Equal(b) {
+		t.Errorf("got %v, want %v", b, a)
+	}
+}
+
 func TestAmount_RoundToWithConcurrency(t *testing.T) {
 	n := 2
 	roundingModes := []currency.RoundingMode{
