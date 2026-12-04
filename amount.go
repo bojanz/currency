@@ -306,6 +306,13 @@ func (a Amount) RoundTo(digits uint8, mode RoundingMode) Amount {
 
 	result := apd.Decimal{}
 	ctx := roundingContext(&a.number, mode)
+	// Quantize returns NaN when the result needs more digits than the
+	// context precision, e.g. "1" rounded to 30 digits has 31 digits.
+	if need := a.number.NumDigits() + int64(a.number.Exponent) + int64(digits); need > int64(ctx.Precision) {
+		wide := *ctx
+		wide.Precision = uint32(need)
+		ctx = &wide
+	}
 	ctx.Quantize(&result, &a.number, -int32(digits))
 
 	return Amount{result, a.currencyCode}
