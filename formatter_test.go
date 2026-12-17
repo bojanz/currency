@@ -410,3 +410,80 @@ func TestFormatter_Format_Bokmal(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatter_Parse_SymbolMap(t *testing.T) {
+	for _, locale := range []string{"en", "de-CH", "sr", "ar-EG", "fa", "bn", "ne", "my"} {
+		for _, code := range []string{"USD", "EUR"} {
+			for _, symbol := range []string{"US$", "EU", "$US", "US", "USD custom", "円貨", "S. / +", "A\u00a0B"} {
+				for _, number := range []string{"6.99", "-6.99", "0.00", "-0.00", "12345678.90"} {
+					for _, display := range []currency.Display{currency.DisplaySymbol, currency.DisplayCode, currency.DisplayNone} {
+						for _, accounting := range []bool{false, true} {
+							for _, plus := range []bool{false, true} {
+								name := locale + "/" + code + "/" + symbol + "/" + number
+								t.Run(name, func(t *testing.T) {
+									f := currency.NewFormatter(currency.NewLocale(locale))
+									f.SymbolMap[code] = symbol
+									f.CurrencyDisplay, f.AccountingStyle, f.AddPlusSign = display, accounting, plus
+									amount, err := currency.NewAmount(number, code)
+									if err != nil {
+										t.Fatal(err)
+									}
+									formatted := f.Format(amount)
+									got, err := f.Parse(formatted, code)
+									if err != nil {
+										t.Fatalf("Parse(%q): %v", formatted, err)
+									}
+									// Format rounds negative zero to positive zero.
+									want := number
+									if number == "-0.00" {
+										want = "0.00"
+									}
+									if got.Number() != want || got.CurrencyCode() != code {
+										t.Fatalf("Parse(%q) = %s %s, want %s %s", formatted, got.Number(), got.CurrencyCode(), want, code)
+									}
+								})
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+func TestFormatter_Parse_SymbolMap_Compatibility(t *testing.T) {
+	for _, symbolMap := range []map[string]string{nil, {}, {"USD": ""}, {"EUR": "EU"}, {"USD": "US"}, {"USD": "$US"}, {"USD": "US$"}} {
+		f := currency.NewFormatter(currency.NewLocale("en"))
+		f.SymbolMap = symbolMap
+		for _, s := range []string{"$6.99", "USD\u00a06.99", "6.99", "+6.99", "-6.99", "0.00", "-0.00", "6.999"} {
+			want := s
+			switch s {
+			case "$6.99", "USD\u00a06.99", "+6.99":
+				want = "6.99"
+			}
+			got, err := f.Parse(s, "USD")
+			if err != nil {
+				t.Fatalf("map %v Parse(%q): %v", symbolMap, s, err)
+			}
+			if got.Number() != want || got.CurrencyCode() != "USD" {
+				t.Errorf("map %v Parse(%q) = %s %s, want %s USD", symbolMap, s, got.Number(), got.CurrencyCode(), want)
+			}
+		}
+		for _, s := range []string{"EU6.99", "garbage", "6.99x", "6.9.9"} {
+			if _, err := f.Parse(s, "USD"); err == nil {
+				t.Errorf("map %v accepted invalid %q", symbolMap, s)
+			}
+		}
+		// Empty and unset overrides must still parse their own formatted output.
+		if symbolMap["USD"] == "" {
+			amount, err := currency.NewAmount("6.99", "USD")
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := f.Parse(f.Format(amount), "USD")
+			if err != nil || got.Number() != "6.99" {
+				t.Errorf("map %v round trip = %v, %v", symbolMap, got, err)
+			}
+		}
+	}
+}

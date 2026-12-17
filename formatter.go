@@ -129,18 +129,31 @@ func (f *Formatter) Format(amount Amount) string {
 // Parse parses a formatted amount.
 func (f *Formatter) Parse(s, currencyCode string) (Amount, error) {
 	symbol, _ := GetSymbol(currencyCode, f.locale)
-	replacements := []string{
+	// Match currency tokens before normalizing numbers, longest first. A custom
+	// symbol can contain a default symbol, a currency code, or separators.
+	symbols := []string{symbol, currencyCode}
+	if customSymbol := f.SymbolMap[currencyCode]; customSymbol != "" {
+		symbols = append(symbols, customSymbol)
+	}
+	slices.SortStableFunc(symbols, func(a, b string) int {
+		return len(b) - len(a)
+	})
+	replacements := make([]string, 0, 24)
+	for _, symbol := range symbols {
+		if symbol != "" {
+			replacements = append(replacements, symbol, "")
+		}
+	}
+	replacements = append(replacements,
 		f.format.decimalSeparator, ".",
 		f.format.groupingSeparator, "",
 		f.format.plusSign, "+",
 		f.format.minusSign, "-",
-		symbol, "",
-		currencyCode, "",
 		"\u200e", "",
 		"\u200f", "",
 		"\u00a0", "",
 		" ", "",
-	}
+	)
 	if f.format.numberingSystem != numLatn {
 		digits := localDigits[f.format.numberingSystem]
 		for i, v := range strings.Split(digits, "") {
