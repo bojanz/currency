@@ -127,6 +127,8 @@ func (f *Formatter) Format(amount Amount) string {
 }
 
 // Parse parses a formatted amount.
+// If a custom currency symbol is ambiguous with a number, the existing numeric
+// interpretation takes precedence over removing the custom symbol.
 func (f *Formatter) Parse(s, currencyCode string) (Amount, error) {
 	symbol, _ := GetSymbol(currencyCode, f.locale)
 	replacements := []string{
@@ -153,7 +155,42 @@ func (f *Formatter) Parse(s, currencyCode string) (Amount, error) {
 	r := strings.NewReplacer(replacements...)
 	n := r.Replace(s)
 
-	return NewAmount(n, currencyCode)
+	amount, err := NewAmount(n, currencyCode)
+	custom := f.SymbolMap[currencyCode]
+	if err == nil || custom == "" {
+		// Prefer existing numeric, default-symbol and ISO-code interpretations.
+		// For example, with custom "6", "66.99" is still the number 66.99.
+		return amount, err
+	}
+
+	// Only remove a custom symbol at the currency position of a locale pattern.
+	// Removing every occurrence could consume digits, decimal points or signs.
+	// Ignore the same spacing and bidi marks as the normal parser, but do not
+	// normalize numeric characters until after the currency token is removed.
+	spacing := strings.NewReplacer("\u200e", "", "\u200f", "", "\u00a0", "", " ", "")
+	input := spacing.Replace(s)
+	patterns := strings.Split(f.format.standardPattern, ";")
+	if f.usesAccountingPattern() {
+		patterns = strings.Split(f.format.accountingPattern, ";")
+	}
+	if len(patterns) == 1 {
+		patterns = append(patterns, "-"+patterns[0])
+	}
+	patterns = append(patterns, "+"+patterns[0], strings.Replace(patterns[1], "-", "+", 1))
+	for _, pattern := range patterns {
+		pattern = strings.NewReplacer("+", f.format.plusSign, "-", f.format.minusSign).Replace(pattern)
+		prefix, suffix, _ := strings.Cut(pattern, "0.00")
+		before := spacing.Replace(strings.ReplaceAll(prefix, "¤", custom))
+		after := spacing.Replace(strings.ReplaceAll(suffix, "¤", custom))
+		if len(input) < len(before)+len(after) || !strings.HasPrefix(input, before) || !strings.HasSuffix(input, after) {
+			continue
+		}
+		number := strings.ReplaceAll(prefix, "¤", "") + input[len(before):len(input)-len(after)] + strings.ReplaceAll(suffix, "¤", "")
+		if parsed, parseErr := NewAmount(r.Replace(number), currencyCode); parseErr == nil {
+			return parsed, nil
+		}
+	}
+	return amount, err
 }
 
 // getPattern returns a positive or negative pattern for a currency amount.
