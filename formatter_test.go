@@ -487,3 +487,69 @@ func TestFormatter_Parse_SymbolMap_Compatibility(t *testing.T) {
 		}
 	}
 }
+
+func TestFormatter_Parse_NumericSymbols(t *testing.T) {
+	for _, symbol := range []string{"-", ".", "6", "+", "(", " ", "\u200e"} {
+		for _, display := range []currency.Display{currency.DisplaySymbol, currency.DisplayCode, currency.DisplayNone} {
+			f := currency.NewFormatter(currency.NewLocale("en"))
+			f.SymbolMap["USD"], f.CurrencyDisplay = symbol, display
+			for _, input := range []string{"6.99", "-6.99", "-0.00", "6.999", "66.99", "-66.99", "$6.99", "USD 6.99"} {
+				want := input
+				if input == "$6.99" || input == "USD 6.99" {
+					want = "6.99"
+				}
+				got, err := f.Parse(input, "USD")
+				if err != nil || got.Number() != want {
+					t.Errorf("symbol %q display %d Parse(%q) = %v, %v; want %s", symbol, display, input, got, err, want)
+				}
+			}
+			for _, input := range []string{"6.9.9", "6x.99", "x6.99"} {
+				if _, err := f.Parse(input, "USD"); err == nil {
+					t.Errorf("symbol %q display %d accepted %q", symbol, display, input)
+				}
+			}
+			if display != currency.DisplaySymbol {
+				amount, _ := currency.NewAmount("-6.99", "USD")
+				got, err := f.Parse(f.Format(amount), "USD")
+				if err != nil || !got.Equal(amount) {
+					t.Errorf("symbol %q display %d own output: %v, %v", symbol, display, got, err)
+				}
+			}
+		}
+	}
+}
+
+func TestFormatter_Parse_SymbolPosition(t *testing.T) {
+	for _, tt := range []struct {
+		locale, symbol, input, want string
+		accounting                  bool
+	}{
+		{"en", "-", "--6.99", "-6.99", false},
+		{"en", "-", "+-6.99", "6.99", false},
+		{"en", ".", "-.6.99", "-6.99", false},
+		{"en", ".", ".6.99", "6.99", false},
+		{"en", ".", "(.6.99)", "-6.99", true},
+		{"en", "(", "((6.99)", "-6.99", true},
+		{"sr", "EU", "-6,99 EU", "-6.99", false},
+		// These strings also have a valid legacy interpretation. Prefer it,
+		// even when Format could have used part of the number as a symbol.
+		{"en", "6", "66.99", "66.99", false},
+		{"en", "6", "-66.99", "-66.99", false},
+		{"en", "-", "-6.99", "-6.99", false},
+		{"en", ".", ".699", "0.699", false},
+	} {
+		f := currency.NewFormatter(currency.NewLocale(tt.locale))
+		f.SymbolMap["USD"], f.AccountingStyle = tt.symbol, tt.accounting
+		got, err := f.Parse(tt.input, "USD")
+		if err != nil || got.Number() != tt.want {
+			t.Errorf("%s symbol %q Parse(%q) = %v, %v; want %s", tt.locale, tt.symbol, tt.input, got, err, tt.want)
+		}
+	}
+	f := currency.NewFormatter(currency.NewLocale("en"))
+	f.SymbolMap["USD"] = "US$"
+	for _, input := range []string{"6US$.99", "6.99US$", "US$US$6.99", "US$6.9.9", "US$"} {
+		if _, err := f.Parse(input, "USD"); err == nil {
+			t.Errorf("accepted misplaced/repeated symbol or invalid number %q", input)
+		}
+	}
+}
