@@ -323,6 +323,17 @@ func TestAmount_Add(t *testing.T) {
 		t.Errorf("got %v, want 9223372036854775827.99 USD", e.String())
 	}
 
+	// A small coefficient with a sub-minor-unit fraction must not be rounded away.
+	h, _ := currency.NewAmount("1000000000", "USD")
+	i, _ := currency.NewAmount("0.0000000001", "USD")
+	j, err := h.Add(i)
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+	if j.String() != "1000000000.0000000001 USD" {
+		t.Errorf("got %v, want 1000000000.0000000001 USD", j.String())
+	}
+
 	// Test that addition with the zero value works and yields the other operand.
 	f, err := a.Add(z)
 	if err != nil {
@@ -386,6 +397,17 @@ func TestAmount_Sub(t *testing.T) {
 	}
 	if e.String() != "922337203685477598778.01 USD" {
 		t.Errorf("got %v, want 922337203685477598778.01 USD", e.String())
+	}
+
+	// A small coefficient with a sub-minor-unit fraction must not be rounded away.
+	h, _ := currency.NewAmount("2000000000", "USD")
+	i, _ := currency.NewAmount("0.0000000001", "USD")
+	j, err := h.Sub(i)
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+	if j.String() != "1999999999.9999999999 USD" {
+		t.Errorf("got %v, want 1999999999.9999999999 USD", j.String())
 	}
 
 	// Test that subtraction with the zero value works.
