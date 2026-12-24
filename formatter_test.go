@@ -365,6 +365,9 @@ func TestFormatter_Parse(t *testing.T) {
 		{"MOP$1,234.59", "MOP", "en-MO", "1234.59"},
 		{"MOP\u00a01,234.59", "MOP", "en-MO", "1234.59"},
 
+		// The symbol starts with a direction mark.
+		{"\u200f1,234.59\u00a0\u200f\u200eCN¥\u200e", "CNY", "he", "1234.59"},
+
 		{"€\u00a01.234,00", "EUR", "de-AT", "1234.00"},
 		{"EUR\u00a01.234,00", "EUR", "de-AT", "1234.00"},
 		{"1.234,00", "EUR", "de-AT", "1234.00"},
@@ -408,6 +411,44 @@ func TestEmptyLocale(t *testing.T) {
 	got := formatter.Locale().String()
 	if got != "" {
 		t.Errorf("got %v, want empty locale", got)
+	}
+}
+
+func TestFormatter_Parse_SymbolMap(t *testing.T) {
+	tests := []struct {
+		s            string
+		currencyCode string
+		localeID     string
+		symbol       string
+		want         string
+	}{
+		{"US$1,234.59", "USD", "en", "US$", "1234.59"},
+		{"-US$1,234.59", "USD", "en", "US$", "-1234.59"},
+		{"EU\u00a01,234.59", "EUR", "en", "EU", "1234.59"},
+		{"1.234,59\u00a0US", "USD", "de", "US", "1234.59"},
+		{"$1,234.59", "USD", "en-CA", "$", "1234.59"},
+		{"\u200eUS$۱٬۲۳۴٫۵۹", "USD", "fa", "US$", "1234.59"},
+		// The symbol contains the decimal separator.
+		{"Sh.So.1,234.59", "SOS", "so", "Sh.So.", "1234.59"},
+
+		// The locale's symbol and the currency code are still accepted.
+		{"$1,234.59", "USD", "en", "US$", "1234.59"},
+		{"USD\u00a01,234.59", "USD", "en", "US$", "1234.59"},
+		{"$1,234.59", "USD", "en", "", "1234.59"},
+	}
+
+	for _, tt := range tests {
+		t.Run("", func(t *testing.T) {
+			formatter := currency.NewFormatter(currency.NewLocale(tt.localeID))
+			formatter.SymbolMap[tt.currencyCode] = tt.symbol
+			got, err := formatter.Parse(tt.s, tt.currencyCode)
+			if err != nil {
+				t.Errorf("unexpected error: %v", err)
+			}
+			if got.Number() != tt.want {
+				t.Errorf("got %v, want %v", got.Number(), tt.want)
+			}
+		})
 	}
 }
 

@@ -4,6 +4,7 @@
 package currency
 
 import (
+	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -62,6 +63,7 @@ type Formatter struct {
 	// SymbolMap specifies custom symbols for individual currency codes.
 	// For example, "USD": "$" means that the $ symbol will be used even if
 	// the current locale's symbol is different ("US$", "$US", etc).
+	// Parse doesn't support symbols that start with a digit, sign or separator.
 	SymbolMap map[string]string
 }
 
@@ -129,18 +131,21 @@ func (f *Formatter) Format(amount Amount) string {
 // Parse parses a formatted amount.
 func (f *Formatter) Parse(s, currencyCode string) (Amount, error) {
 	symbol, _ := GetSymbol(currencyCode, f.locale)
-	// The symbol and code can overlap ("S" and "SOS", "MOP$" and "MOP"), so match the longer one first.
-	long, short := symbol, currencyCode
-	if len(long) < len(short) {
-		long, short = short, long
-	}
+	// Fall back to the currency code, since an empty label would match everywhere.
+	customSymbol := cmp.Or(f.SymbolMap[currencyCode], currencyCode)
+	labels := []string{symbol, currencyCode, customSymbol}
+	// Labels can overlap ("S" and "SOS", "MOP$" and "MOP"), so match the longest one first.
+	slices.SortFunc(labels, func(a, b string) int { return len(b) - len(a) })
+
 	replacements := []string{
 		f.format.decimalSeparator, ".",
 		f.format.groupingSeparator, "",
 		f.format.plusSign, "+",
 		f.format.minusSign, "-",
-		long, "",
-		short, "",
+		labels[0], "",
+		labels[1], "",
+		labels[2], "",
+		// A label can start with one of these characters, so labels must be matched first.
 		"\u200e", "",
 		"\u200f", "",
 		"\u061c", "",
