@@ -66,22 +66,6 @@ type Amount struct {
 	currencyCode string
 }
 
-// parseNumber converts a numeric string into an apd.Decimal.
-//
-// It rejects values that apd can represent but which are not valid monetary
-// amounts, such as NaN and Infinity, returning InvalidNumberError for them.
-func parseNumber(n string) (apd.Decimal, error) {
-	number := apd.Decimal{}
-	if _, _, err := number.SetString(n); err != nil {
-		return apd.Decimal{}, InvalidNumberError{n}
-	}
-	if number.Form != apd.Finite {
-		return apd.Decimal{}, InvalidNumberError{n}
-	}
-
-	return number, nil
-}
-
 // NewAmount creates a new Amount from a numeric string and a currency code.
 func NewAmount(n, currencyCode string) (Amount, error) {
 	number, err := parseNumber(n)
@@ -480,6 +464,16 @@ func (a *Amount) Scan(src any) error {
 	a.currencyCode = currencyCode
 
 	return nil
+}
+
+// parseNumber parses a numeric string, rejecting NaN and Infinity.
+func parseNumber(n string) (apd.Decimal, error) {
+	number := apd.Decimal{}
+	if _, _, err := number.SetString(n); err != nil || number.Form != apd.Finite {
+		return apd.Decimal{}, InvalidNumberError{n}
+	}
+
+	return number, nil
 }
 
 var (
