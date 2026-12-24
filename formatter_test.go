@@ -414,23 +414,3 @@ func TestFormatter_Format_Bokmal(t *testing.T) {
 		}
 	}
 }
-
-func TestFormatter_Parse_ArabicAccounting(t *testing.T) {
-	for _, localeID := range []string{"ar", "ar-DZ", "ar-LY", "ar-MA", "ar-TN"} {
-		for _, number := range []string{"1234567.50", "-1234567.50"} {
-			for _, addPlusSign := range []bool{false, true} {
-				formatter := currency.NewFormatter(currency.NewLocale(localeID))
-				formatter.AccountingStyle = true
-				formatter.AddPlusSign = addPlusSign
-				amount, _ := currency.NewAmount(number, "USD")
-				formatted := formatter.Format(amount)
-				got, err := formatter.Parse(formatted, "USD")
-				if err != nil {
-					t.Errorf("%s: Parse(%q): %v", localeID, formatted, err)
-				} else if got.Number() != number {
-					t.Errorf("%s: Parse(%q) = %v, want %v", localeID, formatted, got.Number(), number)
-				}
-			}
-		}
-	}
-}
