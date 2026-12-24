@@ -355,6 +355,10 @@ func TestFormatter_Parse(t *testing.T) {
 		{"-1234.59", "USD", "en", "-1234.59"},
 		{"(1234.59)", "USD", "en", "-1234.59"},
 
+		// Arabic letter mark, as used by the Arabic accounting pattern.
+		{"\u061c1,234.59\u00a0US$", "USD", "ar", "1234.59"},
+		{"(\u061c1,234.59\u00a0US$)", "USD", "ar", "-1234.59"},
+
 		{"€\u00a01.234,00", "EUR", "de-AT", "1234.00"},
 		{"EUR\u00a01.234,00", "EUR", "de-AT", "1234.00"},
 		{"1.234,00", "EUR", "de-AT", "1234.00"},

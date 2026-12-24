@@ -138,6 +138,7 @@ func (f *Formatter) Parse(s, currencyCode string) (Amount, error) {
 		currencyCode, "",
 		"\u200e", "",
 		"\u200f", "",
+		"\u061c", "",
 		"\u00a0", "",
 		" ", "",
 	}
