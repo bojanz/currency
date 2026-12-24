@@ -129,13 +129,18 @@ func (f *Formatter) Format(amount Amount) string {
 // Parse parses a formatted amount.
 func (f *Formatter) Parse(s, currencyCode string) (Amount, error) {
 	symbol, _ := GetSymbol(currencyCode, f.locale)
+	// The symbol and code can overlap ("S" and "SOS", "MOP$" and "MOP"), so match the longer one first.
+	long, short := symbol, currencyCode
+	if len(long) < len(short) {
+		long, short = short, long
+	}
 	replacements := []string{
 		f.format.decimalSeparator, ".",
 		f.format.groupingSeparator, "",
 		f.format.plusSign, "+",
 		f.format.minusSign, "-",
-		symbol, "",
-		currencyCode, "",
+		long, "",
+		short, "",
 		"\u200e", "",
 		"\u200f", "",
 		"\u061c", "",

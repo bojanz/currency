@@ -359,6 +359,12 @@ func TestFormatter_Parse(t *testing.T) {
 		{"\u061c1,234.59\u00a0US$", "USD", "ar", "1234.59"},
 		{"(\u061c1,234.59\u00a0US$)", "USD", "ar", "-1234.59"},
 
+		// The symbol and the currency code contain one another.
+		{"S1,234.59", "SOS", "so", "1234.59"},
+		{"SOS\u00a01,234.59", "SOS", "so", "1234.59"},
+		{"MOP$1,234.59", "MOP", "en-MO", "1234.59"},
+		{"MOP\u00a01,234.59", "MOP", "en-MO", "1234.59"},
+
 		{"€\u00a01.234,00", "EUR", "de-AT", "1234.00"},
 		{"EUR\u00a01.234,00", "EUR", "de-AT", "1234.00"},
 		{"1.234,00", "EUR", "de-AT", "1234.00"},
