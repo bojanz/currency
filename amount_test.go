@@ -696,6 +696,14 @@ func TestAmount_RoundTo(t *testing.T) {
 		{"12345678901234567890.0345", 3, currency.RoundHalfDown, "12345678901234567890.034"},
 		{"12345678901234567890.0345", 3, currency.RoundUp, "12345678901234567890.035"},
 		{"12345678901234567890.0345", 3, currency.RoundDown, "12345678901234567890.034"},
+
+		// Results with many more digits than the amount has.
+		{"1", 30, currency.RoundHalfUp, "1.000000000000000000000000000000"},
+		{"1", 30, currency.RoundDown, "1.000000000000000000000000000000"},
+		{"1E+17", 2, currency.RoundHalfUp, "100000000000000000.00"},
+
+		// Rounding up adds a digit.
+		{"9999999999999999999999999999999999999.995", 2, currency.RoundHalfUp, "10000000000000000000000000000000000000.00"},
 	}
 
 	for _, tt := range tests {

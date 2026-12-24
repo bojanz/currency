@@ -303,7 +303,7 @@ func (a Amount) RoundTo(digits uint8, mode RoundingMode) Amount {
 	}
 
 	result := apd.Decimal{}
-	ctx := roundingContext(&a.number, mode)
+	ctx := roundingContext(mode)
 	ctx.Quantize(&result, &a.number, -int32(digits))
 
 	return Amount{result, a.currencyCode}
@@ -477,8 +477,8 @@ func parseNumber(n string) (apd.Decimal, error) {
 var (
 	decimalContextPrecision19 = apd.BaseContext.WithPrecision(19)
 	decimalContextPrecision39 = apd.BaseContext.WithPrecision(39)
-	// A precision of 0 disables rounding, since sums and differences are always exact.
-	decimalContextExact = apd.BaseContext.WithPrecision(0)
+	// Large enough to never round. A precision of 0 also disables rounding, but Quantize treats it as a limit.
+	decimalContextExact = apd.BaseContext.WithPrecision(3 * apd.MaxExponent)
 
 	roundersByMode = map[RoundingMode]apd.Rounder{
 		RoundHalfDown: apd.RoundHalfDown,
@@ -503,12 +503,12 @@ func decimalContext(decimals ...*apd.Decimal) *apd.Context {
 
 // roundingContext returns the decimal context to use for rounding.
 // It optimizes for the most common RoundHalfUp mode by returning a preallocated global context for it.
-func roundingContext(decimal *apd.Decimal, mode RoundingMode) *apd.Context {
+func roundingContext(mode RoundingMode) *apd.Context {
 	if mode == RoundHalfUp {
-		return decimalContext(decimal)
+		return decimalContextExact
 	}
 
-	ctx := *decimalContext(decimal)
+	ctx := *decimalContextExact
 	ctx.Rounding = roundersByMode[mode]
 
 	return &ctx
