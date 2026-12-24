@@ -467,7 +467,7 @@ func (a *Amount) Scan(src any) error {
 var (
 	decimalContextPrecision19 = apd.BaseContext.WithPrecision(19)
 	decimalContextPrecision39 = apd.BaseContext.WithPrecision(39)
-	// Sums and differences are always exact, so they are never rounded.
+	// A precision of 0 disables rounding, since sums and differences are always exact.
 	decimalContextExact = apd.BaseContext.WithPrecision(0)
 
 	roundersByMode = map[RoundingMode]apd.Rounder{
