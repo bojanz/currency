@@ -15,20 +15,22 @@ import (
 )
 
 func TestNewAmount(t *testing.T) {
-	_, err := currency.NewAmount("INVALID", "USD")
-	if e, ok := err.(currency.InvalidNumberError); ok {
-		if e.Number != "INVALID" {
-			t.Errorf("got %v, want INVALID", e.Number)
+	for _, n := range []string{"INVALID", "NaN", "sNaN", "Infinity", "-Infinity"} {
+		_, err := currency.NewAmount(n, "USD")
+		if e, ok := err.(currency.InvalidNumberError); ok {
+			if e.Number != n {
+				t.Errorf("got %v, want %v", e.Number, n)
+			}
+			wantError := `invalid number "` + n + `"`
+			if e.Error() != wantError {
+				t.Errorf("got %v, want %v", e.Error(), wantError)
+			}
+		} else {
+			t.Errorf("got %T, want currency.InvalidNumberError", err)
 		}
-		wantError := `invalid number "INVALID"`
-		if e.Error() != wantError {
-			t.Errorf("got %v, want %v", e.Error(), wantError)
-		}
-	} else {
-		t.Errorf("got %T, want currency.InvalidNumberError", err)
 	}
 
-	_, err = currency.NewAmount("10.99", "usd")
+	_, err := currency.NewAmount("10.99", "usd")
 	if e, ok := err.(currency.InvalidCurrencyCodeError); ok {
 		if e.CurrencyCode != "usd" {
 			t.Errorf("got %v, want usd", e.CurrencyCode)
@@ -240,17 +242,19 @@ func TestAmount_Convert(t *testing.T) {
 		t.Errorf("got %T, want currency.InvalidCurrencyCodeError", err)
 	}
 
-	_, err = a.Convert("EUR", "INVALID")
-	if e, ok := err.(currency.InvalidNumberError); ok {
-		if e.Number != "INVALID" {
-			t.Errorf("got %v, want INVALID", e.Number)
+	for _, n := range []string{"INVALID", "NaN"} {
+		_, err := a.Convert("EUR", n)
+		if e, ok := err.(currency.InvalidNumberError); ok {
+			if e.Number != n {
+				t.Errorf("got %v, want %v", e.Number, n)
+			}
+			wantError := `invalid number "` + n + `"`
+			if e.Error() != wantError {
+				t.Errorf("got %v, want %v", e.Error(), wantError)
+			}
+		} else {
+			t.Errorf("got %T, want currency.InvalidNumberError", err)
 		}
-		wantError := `invalid number "INVALID"`
-		if e.Error() != wantError {
-			t.Errorf("got %v, want %v", e.Error(), wantError)
-		}
-	} else {
-		t.Errorf("got %T, want currency.InvalidNumberError", err)
 	}
 
 	b, err := a.Convert("EUR", "0.91")
@@ -435,17 +439,19 @@ func TestAmount_Sub(t *testing.T) {
 func TestAmount_Mul(t *testing.T) {
 	a, _ := currency.NewAmount("20.99", "USD")
 
-	_, err := a.Mul("INVALID")
-	if e, ok := err.(currency.InvalidNumberError); ok {
-		if e.Number != "INVALID" {
-			t.Errorf("got %v, want INVALID", e.Number)
+	for _, n := range []string{"INVALID", "NaN"} {
+		_, err := a.Mul(n)
+		if e, ok := err.(currency.InvalidNumberError); ok {
+			if e.Number != n {
+				t.Errorf("got %v, want %v", e.Number, n)
+			}
+			wantError := `invalid number "` + n + `"`
+			if e.Error() != wantError {
+				t.Errorf("got %v, want %v", e.Error(), wantError)
+			}
+		} else {
+			t.Errorf("got %T, want currency.InvalidNumberError", err)
 		}
-		wantError := `invalid number "INVALID"`
-		if e.Error() != wantError {
-			t.Errorf("got %v, want %v", e.Error(), wantError)
-		}
-	} else {
-		t.Errorf("got %T, want currency.InvalidNumberError", err)
 	}
 
 	b, err := a.Mul("0.20")
@@ -474,7 +480,7 @@ func TestAmount_Mul(t *testing.T) {
 func TestAmount_Div(t *testing.T) {
 	a, _ := currency.NewAmount("99.99", "USD")
 
-	for _, n := range []string{"INVALID", "0"} {
+	for _, n := range []string{"INVALID", "NaN", "0"} {
 		_, err := a.Div(n)
 		if e, ok := err.(currency.InvalidNumberError); ok {
 			if e.Number != n {
@@ -866,18 +872,20 @@ func TestAmount_UnmarshalBinary(t *testing.T) {
 		t.Errorf("got %T, want currency.InvalidCurrencyCodeError", err)
 	}
 
-	d = []byte("USD3,60")
-	err = a.UnmarshalBinary(d)
-	if e, ok := err.(currency.InvalidNumberError); ok {
-		if e.Number != "3,60" {
-			t.Errorf("got %v, want 3,60", e.Number)
+	for _, n := range []string{"3,60", "NaN"} {
+		d := []byte("USD" + n)
+		err := a.UnmarshalBinary(d)
+		if e, ok := err.(currency.InvalidNumberError); ok {
+			if e.Number != n {
+				t.Errorf("got %v, want %v", e.Number, n)
+			}
+			wantError := `invalid number "` + n + `"`
+			if e.Error() != wantError {
+				t.Errorf("got %v, want %v", e.Error(), wantError)
+			}
+		} else {
+			t.Errorf("got %T, want currency.InvalidNumberError", err)
 		}
-		wantError := `invalid number "3,60"`
-		if e.Error() != wantError {
-			t.Errorf("got %v, want %v", e.Error(), wantError)
-		}
-	} else {
-		t.Errorf("got %T, want currency.InvalidNumberError", err)
 	}
 
 	d = []byte("XXX2.60")
@@ -921,23 +929,25 @@ func TestAmount_MarshalJSON(t *testing.T) {
 }
 
 func TestAmount_UnmarshalJSON(t *testing.T) {
-	d := []byte(`{"number":"INVALID","currency":"USD"}`)
 	unmarshalled := &currency.Amount{}
-	err := json.Unmarshal(d, unmarshalled)
-	if e, ok := err.(currency.InvalidNumberError); ok {
-		if e.Number != "INVALID" {
-			t.Errorf("got %v, want INVALID", e.Number)
+	for _, n := range []string{"INVALID", "NaN"} {
+		d := []byte(`{"number":"` + n + `","currency":"USD"}`)
+		err := json.Unmarshal(d, unmarshalled)
+		if e, ok := err.(currency.InvalidNumberError); ok {
+			if e.Number != n {
+				t.Errorf("got %v, want %v", e.Number, n)
+			}
+			wantError := `invalid number "` + n + `"`
+			if e.Error() != wantError {
+				t.Errorf("got %v, want %v", e.Error(), wantError)
+			}
+		} else {
+			t.Errorf("got %T, want currency.InvalidNumberError", err)
 		}
-		wantError := `invalid number "INVALID"`
-		if e.Error() != wantError {
-			t.Errorf("got %v, want %v", e.Error(), wantError)
-		}
-	} else {
-		t.Errorf("got %T, want currency.InvalidNumberError", err)
 	}
 
-	d = []byte(`{"number": {"key": "value"}, "currency": "USD"}`)
-	err = json.Unmarshal(d, unmarshalled)
+	d := []byte(`{"number": {"key": "value"}, "currency": "USD"}`)
+	err := json.Unmarshal(d, unmarshalled)
 	if e, ok := err.(currency.InvalidNumberError); ok {
 		if e.Number != `{"key": "value"}` {
 			t.Errorf(`got %v, "want {"key": "value"}"`, e.Number)
@@ -1033,6 +1043,7 @@ func TestAmount_Scan(t *testing.T) {
 		{"(3.45,USD)", "3.45", "USD", ""},
 		{"(3.45,)", "0", "", `invalid currency code ""`},
 		{"(,USD)", "0", "", `invalid number ""`},
+		{"(NaN,USD)", "0", "", `invalid number "NaN"`},
 		{"(0,)", "0", "", ""},
 		{"(0,   )", "0", "", ""},
 		{[]byte("(0.00000,EUR)"), "0.00000", "EUR", ""},
