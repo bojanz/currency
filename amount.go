@@ -169,8 +169,7 @@ func (a Amount) Add(b Amount) (Amount, error) {
 		return Amount{}, MismatchError{a, b}
 	}
 	result := apd.Decimal{}
-	ctx := decimalContext(&a.number, &b.number)
-	ctx.Add(&result, &a.number, &b.number)
+	decimalContextExact.Add(&result, &a.number, &b.number)
 
 	return Amount{result, a.currencyCode}, nil
 }
@@ -190,8 +189,7 @@ func (a Amount) Sub(b Amount) (Amount, error) {
 		return Amount{}, MismatchError{a, b}
 	}
 	result := apd.Decimal{}
-	ctx := decimalContext(&a.number, &b.number)
-	ctx.Sub(&result, &a.number, &b.number)
+	decimalContextExact.Sub(&result, &a.number, &b.number)
 
 	return Amount{result, a.currencyCode}, nil
 }
@@ -469,6 +467,8 @@ func (a *Amount) Scan(src any) error {
 var (
 	decimalContextPrecision19 = apd.BaseContext.WithPrecision(19)
 	decimalContextPrecision39 = apd.BaseContext.WithPrecision(39)
+	// A precision of 0 disables rounding, since sums and differences are always exact.
+	decimalContextExact = apd.BaseContext.WithPrecision(0)
 
 	roundersByMode = map[RoundingMode]apd.Rounder{
 		RoundHalfDown: apd.RoundHalfDown,
