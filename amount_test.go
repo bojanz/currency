@@ -515,6 +515,16 @@ func TestAmount_Div(t *testing.T) {
 	if e.String() != "18446744073709551614 USD" {
 		t.Errorf("got %v, want 18446744073709551614 USD", e.String())
 	}
+
+	// Trailing zeros are not turned into an exponent.
+	f, _ := currency.NewAmount("1000", "USD")
+	g, err := f.Div("2")
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+	if g.String() != "500 USD" {
+		t.Errorf("got %v, want 500 USD", g.String())
+	}
 }
 
 func TestAmount_Split(t *testing.T) {
