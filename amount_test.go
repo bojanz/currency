@@ -704,13 +704,14 @@ func TestAmount_RoundTo(t *testing.T) {
 	for _, tt := range tests {
 		t.Run("", func(t *testing.T) {
 			a, _ := currency.NewAmount(tt.number, "USD")
+			before := a.Number()
 			b := a.RoundTo(tt.digits, tt.mode)
 			if b.Number() != tt.want {
 				t.Errorf("got %v, want %v", b.Number(), tt.want)
 			}
 			// Confirm that a is unchanged.
-			if a.Number() != tt.number {
-				t.Errorf("got %v, want %v", a.Number(), tt.number)
+			if a.Number() != before {
+				t.Errorf("got %v, want %v", a.Number(), before)
 			}
 		})
 	}
