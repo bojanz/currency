@@ -45,7 +45,7 @@ func TestFormatter_Format(t *testing.T) {
 
 		// Symbols ending in punctuation are also separated from the number.
 		{"1234.00", "XCG", "en", "Cg.\u00a01,234.00"},
-		{"-1234.00", "XCG", "en", "-Cg.\u00a01,234.00"},
+		{"1234.00", "PAB", "es-PA", "B/.\u00a01,234.00"},
 
 		// An empty locale should be equivalent to "en".
 		{"1234.59", "USD", "", "$1,234.59"},
