@@ -153,6 +153,37 @@ func TestNewAmountFromInt64(t *testing.T) {
 	}
 }
 
+func TestAmount_Number(t *testing.T) {
+	// The number never has an exponent, even if it's very small or large.
+	tests := []struct {
+		n    string
+		want string
+	}{
+		{"3.45", "3.45"},
+		{"0.00000001", "0.00000001"},
+		{"-0.0000001", "-0.0000001"},
+		{"0.00000000", "0.00000000"},
+		{"1E+3", "1000"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.n, func(t *testing.T) {
+			a, err := currency.NewAmount(tt.n, "USD")
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := a.Number(); got != tt.want {
+				t.Errorf("number: got %v, want %v", got, tt.want)
+			}
+			if got := a.String(); got != tt.want+" USD" {
+				t.Errorf("string: got %v, want %v USD", got, tt.want)
+			}
+			if got, _ := a.Value(); got != "("+tt.want+",USD)" {
+				t.Errorf("value: got %v, want (%v,USD)", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestAmount_BigInt(t *testing.T) {
 	tests := []struct {
 		number       string

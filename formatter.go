@@ -198,8 +198,7 @@ func (f *Formatter) formatNumber(amount Amount) string {
 	if maxDigits == DefaultDigits {
 		maxDigits, _ = GetDigits(amount.CurrencyCode())
 	}
-	// Unlike Number(), this never uses an exponent (such as "1E-8").
-	majorDigits, minorDigits, _ := strings.Cut(amount.number.Text('f'), ".")
+	majorDigits, minorDigits, _ := strings.Cut(amount.Number(), ".")
 	majorDigits = f.groupMajorDigits(majorDigits)
 	if minDigits < maxDigits {
 		// Strip any trailing zeroes.

@@ -108,7 +108,8 @@ func NewAmountFromInt64(n int64, currencyCode string) (Amount, error) {
 
 // Number returns the number as a numeric string.
 func (a Amount) Number() string {
-	return a.number.String()
+	// Unlike String(), this never uses an exponent (such as "1E-8").
+	return a.number.Text('f')
 }
 
 // CurrencyCode returns the currency code.
