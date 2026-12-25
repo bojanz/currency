@@ -213,6 +213,10 @@ func TestFormatter_Digits(t *testing.T) {
 		{"59.567", "USD", "en", 2, 3, "$59.567"},
 		{"59.5678", "USD", "en", 2, 3, "$59.568"},
 
+		// Very small amounts are formatted without an exponent.
+		{"0.00000001", "USD", "en", currency.DefaultDigits, 8, "$0.00000001"},
+		{"-0.0000001", "USD", "en", currency.DefaultDigits, 8, "-$0.0000001"},
+
 		// Negative amounts that round to zero lose their sign.
 		{"-0.004", "USD", "en", currency.DefaultDigits, currency.DefaultDigits, "$0.00"},
 		{"-0.006", "USD", "en", currency.DefaultDigits, currency.DefaultDigits, "-$0.01"},

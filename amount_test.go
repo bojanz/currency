@@ -155,6 +155,37 @@ func TestNewAmountFromInt64(t *testing.T) {
 	}
 }
 
+func TestAmount_Number(t *testing.T) {
+	// The number never has an exponent, even if it's very small or large.
+	tests := []struct {
+		n    string
+		want string
+	}{
+		{"3.45", "3.45"},
+		{"0.00000001", "0.00000001"},
+		{"-0.0000001", "-0.0000001"},
+		{"0.00000000", "0.00000000"},
+		{"1E+3", "1000"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.n, func(t *testing.T) {
+			a, err := currency.NewAmount(tt.n, "USD")
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if got := a.Number(); got != tt.want {
+				t.Errorf("number: got %v, want %v", got, tt.want)
+			}
+			if got := a.String(); got != tt.want+" USD" {
+				t.Errorf("string: got %v, want %v USD", got, tt.want)
+			}
+			if got, _ := a.Value(); got != "("+tt.want+",USD)" {
+				t.Errorf("value: got %v, want (%v,USD)", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestAmount_BigInt(t *testing.T) {
 	tests := []struct {
 		number       string
@@ -512,6 +543,16 @@ func TestAmount_Div(t *testing.T) {
 	if e.String() != "18446744073709551614 USD" {
 		t.Errorf("got %v, want 18446744073709551614 USD", e.String())
 	}
+
+	// Trailing zeros are not turned into an exponent.
+	f, _ := currency.NewAmount("1000", "USD")
+	g, err := f.Div("2")
+	if err != nil {
+		t.Errorf("unexpected error: %v", err)
+	}
+	if g.String() != "500 USD" {
+		t.Errorf("got %v, want 500 USD", g.String())
+	}
 }
 
 func TestAmount_Split(t *testing.T) {
@@ -709,13 +750,14 @@ func TestAmount_RoundTo(t *testing.T) {
 	for _, tt := range tests {
 		t.Run("", func(t *testing.T) {
 			a, _ := currency.NewAmount(tt.number, "USD")
+			before := a.Number()
 			b := a.RoundTo(tt.digits, tt.mode)
 			if b.Number() != tt.want {
 				t.Errorf("got %v, want %v", b.Number(), tt.want)
 			}
 			// Confirm that a is unchanged.
-			if a.Number() != tt.number {
-				t.Errorf("got %v, want %v", a.Number(), tt.number)
+			if a.Number() != before {
+				t.Errorf("got %v, want %v", a.Number(), before)
 			}
 		})
 	}
