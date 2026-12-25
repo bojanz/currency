@@ -96,16 +96,16 @@ func (f *Formatter) Format(amount Amount) string {
 	formattedNumber := f.formatNumber(amount)
 	formattedCurrency := f.formatCurrency(amount.CurrencyCode())
 	if formattedCurrency != "" {
-		// CLDR requires having a space between the letters
-		// in a currency symbol and adjacent numbers.
+		// CLDR requires having a space between a number and a currency
+		// symbol which has a letter or punctuation ("Cg.") next to it.
 		if strings.Contains(pattern, "0¤") {
 			r, _ := utf8.DecodeRuneInString(formattedCurrency)
-			if unicode.IsLetter(r) {
+			if needsSpacing(r) {
 				formattedCurrency = "\u00a0" + formattedCurrency
 			}
 		} else if strings.Contains(pattern, "¤0") {
 			r, _ := utf8.DecodeLastRuneInString(formattedCurrency)
-			if unicode.IsLetter(r) {
+			if needsSpacing(r) {
 				formattedCurrency = formattedCurrency + "\u00a0"
 			}
 		}
@@ -165,6 +165,13 @@ func (f *Formatter) Parse(s, currencyCode string) (Amount, error) {
 	n := r.Replace(s)
 
 	return NewAmount(n, currencyCode)
+}
+
+// needsSpacing returns whether r must be separated from an adjacent number.
+//
+// Matches the CLDR currencyMatch rule ("[[:^S:]&[:^Z:]]").
+func needsSpacing(r rune) bool {
+	return !unicode.IsSymbol(r) && !unicode.Is(unicode.Z, r)
 }
 
 // getPattern returns a positive or negative pattern for a currency amount.
