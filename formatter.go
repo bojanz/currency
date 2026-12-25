@@ -167,13 +167,6 @@ func (f *Formatter) Parse(s, currencyCode string) (Amount, error) {
 	return NewAmount(n, currencyCode)
 }
 
-// needsSpacing returns whether r must be separated from an adjacent number.
-//
-// Matches the CLDR currencyMatch rule ("[[:^S:]&[:^Z:]]").
-func needsSpacing(r rune) bool {
-	return !unicode.IsSymbol(r) && !unicode.Is(unicode.Z, r)
-}
-
 // getPattern returns a positive or negative pattern for a currency amount.
 func (f *Formatter) getPattern(amount Amount) string {
 	var patterns []string
@@ -299,4 +292,11 @@ func (f *Formatter) localizeDigits(number string) string {
 	number = r.Replace(number)
 
 	return number
+}
+
+// needsSpacing returns whether r must be separated from an adjacent number.
+//
+// Matches the CLDR currencyMatch rule ("[[:^S:]&[:^Z:]]").
+func needsSpacing(r rune) bool {
+	return !unicode.IsSymbol(r) && !unicode.Is(unicode.Z, r)
 }
