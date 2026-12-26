@@ -430,12 +430,8 @@ func (a Amount) Value() (driver.Value, error) {
 //
 // Allows scanning amounts from a PostgreSQL composite type.
 // Accepts both string and []byte values.
-// A nil or empty value scans as the zero Amount.
+// An empty value scans as the zero Amount.
 func (a *Amount) Scan(src any) error {
-	if src == nil {
-		*a = Amount{}
-		return nil
-	}
 	// Wire format: "(9.99,USD)".
 	if b, ok := src.([]byte); ok {
 		src = string(b)
