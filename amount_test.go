@@ -1090,6 +1090,8 @@ func TestAmount_Scan(t *testing.T) {
 		wantError        string
 	}{
 		{"", "0", "", ""},
+		{nil, "0", "", ""},
+		{[]byte(nil), "0", "", ""},
 		{"(3.45,USD)", "3.45", "USD", ""},
 		{"(3.45,)", "0", "", `invalid currency code ""`},
 		{"(,USD)", "0", "", `invalid number ""`},
@@ -1118,5 +1120,19 @@ func TestAmount_Scan(t *testing.T) {
 				t.Errorf("error: got %v, want %v", errStr, tt.wantError)
 			}
 		})
+	}
+
+	// Scanning a nil or empty value resets a previously set amount.
+	for _, src := range []any{nil, "", []byte(nil)} {
+		a, err := currency.NewAmount("3.45", "USD")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := a.Scan(src); err != nil {
+			t.Errorf("Scan(%v): unexpected error %v", src, err)
+		}
+		if a.Number() != "0" || a.CurrencyCode() != "" {
+			t.Errorf("Scan(%v): got %q %q, want zero amount", src, a.Number(), a.CurrencyCode())
+		}
 	}
 }
