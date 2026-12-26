@@ -430,6 +430,7 @@ func (a Amount) Value() (driver.Value, error) {
 //
 // Allows scanning amounts from a PostgreSQL composite type.
 // Accepts both string and []byte values.
+// An empty value scans as the zero Amount.
 func (a *Amount) Scan(src any) error {
 	// Wire format: "(9.99,USD)".
 	if b, ok := src.([]byte); ok {
@@ -440,6 +441,7 @@ func (a *Amount) Scan(src any) error {
 		return fmt.Errorf("value is not a string or []byte: %v", src)
 	}
 	if len(input) == 0 {
+		*a = Amount{}
 		return nil
 	}
 	input = strings.Trim(input, "()")
