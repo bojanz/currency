@@ -381,6 +381,9 @@ func TestFormatter_Parse(t *testing.T) {
 		{"1.234,00", "EUR", "de-AT", "1234.00"},
 		{"1234,00", "EUR", "de-AT", "1234.00"},
 
+		// The calendar extension must not change the Swiss decimal separator.
+		{"CHF\u00a012.34", "CHF", "de-CH-u-ca-gregory", "12.34"},
+
 		// Arabic digits.
 		{"١٢٬٣٤٥٬٦٧٨٫٩٠\u00a0US$", "USD", "ar-EG", "12345678.90"},
 		// Arabic extended (Persian) digits.
