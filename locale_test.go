@@ -27,6 +27,9 @@ func TestNewLocale(t *testing.T) {
 		{"SR_rs_LATN", currency.Locale{Language: "sr", Script: "Latn", Territory: "RS"}},
 		// ID with a variant. Variants are unsupported and ignored.
 		{"ca-ES-VALENCIA", currency.Locale{Language: "ca", Territory: "ES"}},
+		// Extension and private use subtags must not override the script or territory.
+		{"zh-Hant-HK-u-nu-latn", currency.Locale{Language: "zh", Script: "Hant", Territory: "HK"}},
+		{"en-GB-x-pos", currency.Locale{Language: "en", Territory: "GB"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.id, func(t *testing.T) {

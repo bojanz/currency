@@ -28,6 +28,10 @@ func NewLocale(id string) Locale {
 			continue
 		}
 		partLen := len(part)
+		if partLen == 1 {
+			// A singleton starts an extension or private use sequence.
+			break
+		}
 		if partLen == 4 {
 			// Uppercase the first letter in a UTF8-safe manner.
 			r, size := utf8.DecodeRuneInString(part)
