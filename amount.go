@@ -305,6 +305,11 @@ func (a Amount) RoundTo(digits uint8, mode RoundingMode) Amount {
 	result := apd.Decimal{}
 	ctx := roundingContext(mode)
 	ctx.Quantize(&result, &a.number, -int32(digits))
+	// apd v3.2.3 can truncate tiny amounts to zero even with RoundUp.
+	// Keep the sign and exponent from Quantize and round away from zero.
+	if mode == RoundUp && result.IsZero() && !a.number.IsZero() {
+		result.Coeff.SetInt64(1)
+	}
 
 	return Amount{result, a.currencyCode}
 }
