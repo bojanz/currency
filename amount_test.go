@@ -695,6 +695,10 @@ func TestAmount_RoundTo(t *testing.T) {
 		{"12.343", 2, currency.RoundUp, "12.35"},
 		{"12.345", 2, currency.RoundUp, "12.35"},
 		{"12.347", 2, currency.RoundUp, "12.35"},
+		{"0.0005", 2, currency.RoundUp, "0.01"},
+		{"-0.0005", 2, currency.RoundUp, "-0.01"},
+		{"0.0000", 2, currency.RoundUp, "0.00"},
+		{"0.0005", 2, currency.RoundHalfUp, "0.00"},
 
 		{"12.343", 2, currency.RoundDown, "12.34"},
 		{"12.345", 2, currency.RoundDown, "12.34"},
