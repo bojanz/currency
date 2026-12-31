@@ -143,6 +143,30 @@ func TestFormatter_PlusSign(t *testing.T) {
 	}
 }
 
+func TestFormatter_PlusSignAfterRounding(t *testing.T) {
+	formatter := currency.NewFormatter(currency.NewLocale("en"))
+	formatter.AddPlusSign = true
+	formatter.MaxDigits = currency.DefaultDigits
+	for _, tt := range []struct {
+		number string
+		want   string
+	}{
+		{"0", "$0.00"},
+		{"-0.004", "$0.00"},
+		{"0.004", "$0.00"},
+		{"0.005", "+$0.01"},
+		{"-0.005", "-$0.01"},
+	} {
+		amount, err := currency.NewAmount(tt.number, "USD")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := formatter.Format(amount); got != tt.want {
+			t.Errorf("Format(%s) = %q, want %q", tt.number, got, tt.want)
+		}
+	}
+}
+
 func TestFormatter_Grouping(t *testing.T) {
 	tests := []struct {
 		number       string
