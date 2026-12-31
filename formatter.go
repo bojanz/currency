@@ -182,7 +182,7 @@ func (f *Formatter) getPattern(amount Amount) string {
 			return "-" + patterns[0]
 		}
 		return patterns[1]
-	case f.AddPlusSign:
+	case f.AddPlusSign && amount.IsPositive():
 		if len(patterns) == 1 || f.usesAccountingPattern() {
 			return "+" + patterns[0]
 		}
